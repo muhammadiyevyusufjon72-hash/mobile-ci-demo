@@ -26,10 +26,18 @@ jobs:
         run: yes | flutter doctor --android-licenses || true
 
       - name: Build Debug APK
+        id: build
         working-directory: flutter_app
         run: |
           flutter pub get
-          flutter build apk --debug --no-pub
+          flutter build apk --debug --no-pub > build.log 2>&1 || {
+            echo "### Build Error Log" >> $GITHUB_STEP_SUMMARY
+            echo '```' >> $GITHUB_STEP_SUMMARY
+            tail -n 45 build.log >> $GITHUB_STEP_SUMMARY
+            echo '```' >> $GITHUB_STEP_SUMMARY
+            cat build.log
+            exit 1
+          }
         env:
           GRADLE_OPTS: "-Dorg.gradle.daemon=false -Xmx2g"
 
