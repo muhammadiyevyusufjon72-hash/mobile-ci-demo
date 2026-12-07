@@ -1,4 +1,4 @@
-﻿name: Mobile CI Demo
+﻿name: Flutter APK Build
 
 on:
   push:
@@ -7,14 +7,34 @@ on:
     branches: [ "main" ]
 
 jobs:
-  verify:
+  build-apk:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: flutter_app
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify project files
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run static analysis and tests
         run: |
-          echo "Repository checked out successfully."
-          ls -la
+          flutter analyze
+          flutter test
+
+      - name: Build Debug APK
+        run: flutter build apk --debug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-debug-apk
+          path: flutter_app/build/app/outputs/flutter-apk/app-debug.apk
