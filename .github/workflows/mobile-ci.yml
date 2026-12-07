@@ -1,4 +1,4 @@
-﻿name: Flutter APK Build
+name: Flutter APK Build
 
 on:
   push:
@@ -21,15 +21,16 @@ jobs:
 
       - name: Install Flutter SDK
         run: |
-          git clone https://github.com/flutter/flutter.git -b stable --depth 1 C:\Users\yusuf/flutter
-          echo "C:\Users\yusuf/flutter/bin" >> 
-          C:\Users\yusuf/flutter/bin/flutter --version
+          curl -fsSL https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.24.5-stable.tar.xz -o flutter.tar.xz
+          tar -xf flutter.tar.xz -C /tmp
+          echo "/tmp/flutter/bin" >> $GITHUB_PATH
+          /tmp/flutter/bin/flutter --version
 
       - name: Install dependencies and build Debug APK
         working-directory: flutter_app
         run: |
-          flutter pub get
-          flutter build apk --debug
+          /tmp/flutter/bin/flutter pub get
+          /tmp/flutter/bin/flutter build apk --debug
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
