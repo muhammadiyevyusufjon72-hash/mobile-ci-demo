@@ -8,33 +8,27 @@ on:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
-          cache: 'gradle'
 
-      - name: Install Flutter SDK
-        run: |
-          git clone https://github.com/flutter/flutter.git -b stable --depth 1 /tmp/flutter
-          echo "/tmp/flutter/bin" >> $GITHUB_PATH
-          /tmp/flutter/bin/flutter --version
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
 
-      - name: Install dependencies and build Debug APK
+      - name: Build Debug APK
         working-directory: flutter_app
         run: |
-          /tmp/flutter/bin/flutter pub get
-          /tmp/flutter/bin/flutter build apk --debug --verbose
+          flutter pub get
+          flutter build apk --debug
 
-      - name: Upload APK artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: flutter-debug-apk
+          name: app-debug-apk
           path: flutter_app/build/app/outputs/flutter-apk/app-debug.apk
