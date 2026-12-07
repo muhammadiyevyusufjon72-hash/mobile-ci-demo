@@ -35,7 +35,18 @@ jobs:
         working-directory: flutter_app
         run: |
           flutter pub get
-          flutter build apk --debug
+          set -o pipefail
+          flutter build apk --debug 2>&1 | tee build.out
+          status=${PIPESTATUS[0]}
+          if [ $status -ne 0 ]; then
+            {
+              echo "### Flutter Build Error Tail"
+              echo '```text'
+              tail -n 50 build.out
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit $status
+          fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
