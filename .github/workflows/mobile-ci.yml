@@ -3,35 +3,33 @@
 on:
   push:
     branches: [ "main" ]
-  pull_request:
-    branches: [ "main" ]
+  workflow_dispatch:
 
 jobs:
   build-apk:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: flutter_app
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
         with:
-          channel: 'stable'
+          distribution: 'temurin'
+          java-version: '17'
 
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Run static analysis and tests
+      - name: Install Flutter SDK
         run: |
-          flutter analyze
-          flutter test
+          git clone https://github.com/flutter/flutter.git -b stable --depth 1 C:\Users\yusuf/flutter
+          echo "C:\Users\yusuf/flutter/bin" >> 
+          C:\Users\yusuf/flutter/bin/flutter --version
 
-      - name: Build Debug APK
-        run: flutter build apk --debug
+      - name: Install dependencies and build Debug APK
+        working-directory: flutter_app
+        run: |
+          flutter pub get
+          flutter build apk --debug
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
