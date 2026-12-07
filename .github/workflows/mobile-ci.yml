@@ -8,6 +8,7 @@ on:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - uses: actions/checkout@v4
@@ -21,11 +22,16 @@ jobs:
         with:
           channel: 'stable'
 
+      - name: Accept Android licenses
+        run: yes | flutter doctor --android-licenses || true
+
       - name: Build Debug APK
         working-directory: flutter_app
         run: |
           flutter pub get
-          flutter build apk --debug
+          flutter build apk --debug --no-pub
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.daemon=false -Xmx2g"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
