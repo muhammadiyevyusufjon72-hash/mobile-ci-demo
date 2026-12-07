@@ -8,6 +8,7 @@ on:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository
@@ -18,11 +19,11 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
+          cache: 'gradle'
 
       - name: Install Flutter SDK
         run: |
-          curl -fsSL https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.24.5-stable.tar.xz -o flutter.tar.xz
-          tar -xf flutter.tar.xz -C /tmp
+          git clone https://github.com/flutter/flutter.git -b stable --depth 1 /tmp/flutter
           echo "/tmp/flutter/bin" >> $GITHUB_PATH
           /tmp/flutter/bin/flutter --version
 
@@ -30,7 +31,7 @@ jobs:
         working-directory: flutter_app
         run: |
           /tmp/flutter/bin/flutter pub get
-          /tmp/flutter/bin/flutter build apk --debug
+          /tmp/flutter/bin/flutter build apk --debug --verbose
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
