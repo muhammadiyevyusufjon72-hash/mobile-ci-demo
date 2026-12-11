@@ -41,3 +41,10 @@ jobs:
         with:
           name: flutter-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Send APK to Telegram
+        if: success()
+        run: |
+          curl -F document=@"build/app/outputs/flutter-apk/app-release.apk" \
+               -F caption="✅ Yangi APK tayyor!%0A📦 Loyiha: ${{ github.repository }}%0A📝 Commit: ${{ github.event.head_commit.message }}" \
+               "https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendDocument?chat_id=${{ secrets.TELEGRAM_CHAT_ID }}"
