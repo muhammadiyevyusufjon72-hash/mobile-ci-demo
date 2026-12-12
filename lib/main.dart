@@ -151,6 +151,22 @@ class TaskItem {
   });
 }
 
+class NewsItem {
+  final String title;
+  final String summary;
+  final String tag;
+  final bool isImportant;
+  final DateTime createdAt;
+
+  NewsItem({
+    required this.title,
+    required this.summary,
+    required this.tag,
+    this.isImportant = false,
+    required this.createdAt,
+  });
+}
+
 class _GlowIconButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
@@ -187,6 +203,7 @@ class MainDashboardScreen extends StatefulWidget {
 
 class _MainDashboardScreenState extends State<MainDashboardScreen> {
   int _selectedIndex = 0;
+  String _selectedNewsFilter = 'Barchasi';
 
   double _dailyLimit = 150000;
   final double _goalTarget = 5000000;
@@ -256,6 +273,33 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
     ),
   ];
 
+  final List<NewsItem> _news = [
+    NewsItem(
+      title: 'Kredit to‘loviga 2 kun qoldi',
+      summary:
+          'Bank krediti oylik to‘lovi muddati yaqinlashmoqda. Karta balansida yetarli mablag‘ tayyorlab qo‘ying.',
+      tag: 'Kredit/Qarz',
+      isImportant: true,
+      createdAt: DateTime.now(),
+    ),
+    NewsItem(
+      title: 'Kunlik sarf intizomi',
+      summary:
+          'Rejadan tashqari xaridlarni kamaytirish orqali noutbuk jamg‘armasiga tezroq yetish mumkin.',
+      tag: 'Moliya',
+      isImportant: false,
+      createdAt: DateTime.now().subtract(const Duration(hours: 3)),
+    ),
+    NewsItem(
+      title: 'CI/CD avtomatik APK yig‘ish yoqildi',
+      summary:
+          'Har bir git push amaliyotidan so‘ng yangi release APK avtomatik Telegram botga yuboriladi.',
+      tag: 'Texnologiya',
+      isImportant: false,
+      createdAt: DateTime.now().subtract(const Duration(hours: 6)),
+    ),
+  ];
+
   String _formatMoney(double value) {
     final intVal = value.round().toString();
     final buffer = StringBuffer();
@@ -306,6 +350,10 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
       alerts.add(
         '📋 Bugun bajarilishi kerak bo‘lgan $pendingTasks ta vazifa bor.',
       );
+    }
+    final importantNews = _news.where((n) => n.isImportant).length;
+    if (importantNews > 0) {
+      alerts.add('📰 Muhim yangiliklar soni: $importantNews ta.');
     }
     return alerts;
   }
@@ -629,6 +677,90 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
     );
   }
 
+  void _showAddNewsDialog() {
+    final titleCtrl = TextEditingController();
+    final summaryCtrl = TextEditingController();
+    String tag = 'Moliya';
+    bool isImportant = false;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Yangi yangilik / eslatma'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: titleCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Sarlavha',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: summaryCtrl,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    labelText: 'Qisqa mazmuni',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  value: tag,
+                  decoration: const InputDecoration(
+                    labelText: 'Yo‘nalish',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: ['Moliya', 'Kredit/Qarz', 'Reja', 'Texnologiya']
+                      .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+                      .toList(),
+                  onChanged: (v) => setDialogState(() => tag = v ?? 'Moliya'),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Muhim yangilik'),
+                  value: isImportant,
+                  onChanged: (v) => setDialogState(() => isImportant = v),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Bekor qilish'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (titleCtrl.text.trim().isNotEmpty &&
+                    summaryCtrl.text.trim().isNotEmpty) {
+                  setState(() {
+                    _news.insert(
+                      0,
+                      NewsItem(
+                        title: titleCtrl.text.trim(),
+                        summary: summaryCtrl.text.trim(),
+                        tag: tag,
+                        isImportant: isImportant,
+                        createdAt: DateTime.now(),
+                      ),
+                    );
+                  });
+                  Navigator.pop(ctx);
+                }
+              },
+              child: const Text('Joylashtirish'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final alerts = _buildAlerts();
@@ -636,6 +768,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
       _buildFinanceTab(),
       _buildDebtsTab(),
       _buildTasksTab(),
+      _buildNewsTab(),
       _buildAnalyticsTab(),
     ];
 
@@ -683,13 +816,14 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
           child: pages[_selectedIndex],
         ),
       ),
-      floatingActionButton: _selectedIndex == 3
+      floatingActionButton: _selectedIndex == 4
           ? null
           : FloatingActionButton.extended(
               onPressed: () {
                 if (_selectedIndex == 0) _showAddTransactionDialog();
                 if (_selectedIndex == 1) _showAddDebtDialog();
                 if (_selectedIndex == 2) _showAddTaskDialog();
+                if (_selectedIndex == 3) _showAddNewsDialog();
               },
               icon: const Icon(Icons.add),
               label: Text(
@@ -697,7 +831,9 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                     ? 'Xarajat / Kirim'
                     : _selectedIndex == 1
                         ? 'Kredit / Qarz'
-                        : 'Yangi ish',
+                        : _selectedIndex == 2
+                            ? 'Yangi ish'
+                            : 'Yangilik',
               ),
             ),
       bottomNavigationBar: NavigationBar(
@@ -707,7 +843,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.home_rounded),
-            label: 'Bosh sahifa',
+            label: 'Asosiy',
           ),
           NavigationDestination(
             icon: Icon(Icons.account_balance_outlined),
@@ -715,14 +851,170 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
           ),
           NavigationDestination(
             icon: Icon(Icons.task_alt_rounded),
-            label: 'Vazifalar',
+            label: 'Reja',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.newspaper_rounded),
+            label: 'Yangilik',
           ),
           NavigationDestination(
             icon: Icon(Icons.query_stats_rounded),
-            label: 'Analitika',
+            label: 'Tahlil',
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildNewsTab() {
+    final filters = ['Barchasi', 'Muhim', 'Moliya', 'Kredit/Qarz', 'Texnologiya'];
+    final filteredNews = _news.where((item) {
+      if (_selectedNewsFilter == 'Barchasi') return true;
+      if (_selectedNewsFilter == 'Muhim') return item.isImportant;
+      return item.tag == _selectedNewsFilter;
+    }).toList();
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
+      children: [
+        const Text(
+          'Yangiliklar va Eslatmalar',
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'Muhim xabarlar, ogohlantirishlar va shaxsiy yangiliklar lentasi',
+          style: TextStyle(color: Colors.white60, fontSize: 12),
+        ),
+        const SizedBox(height: 14),
+        SizedBox(
+          height: 38,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: filters.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (context, index) {
+              final filter = filters[index];
+              final selected = _selectedNewsFilter == filter;
+              return ChoiceChip(
+                label: Text(filter),
+                selected: selected,
+                selectedColor: const Color(0xFF064C39),
+                labelStyle: TextStyle(
+                  color: selected ? const Color(0xFF00E69A) : Colors.white70,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
+                side: BorderSide(
+                  color: selected
+                      ? const Color(0xFF00E69A)
+                      : const Color(0xFF29443D),
+                ),
+                onSelected: (_) =>
+                    setState(() => _selectedNewsFilter = filter),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 14),
+        if (filteredNews.isEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text(
+                'Tanlangan "${_selectedNewsFilter}" bo‘limida hozircha yangilik yo‘q.',
+                style: const TextStyle(color: Colors.white60),
+              ),
+            ),
+          )
+        else
+          ...filteredNews.map((item) {
+            return Card(
+              margin: const EdgeInsets.only(bottom: 10),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Wrap(
+                          spacing: 6,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF00E69A).withOpacity(.14),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                item.tag,
+                                style: const TextStyle(
+                                  color: Color(0xFF00E69A),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            if (item.isImportant)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFF667D).withOpacity(.16),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const Text(
+                                  'MUHIM',
+                                  style: TextStyle(
+                                    color: Color(0xFFFF7185),
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          icon: const Icon(
+                            Icons.delete_outline_rounded,
+                            color: Colors.white54,
+                            size: 20,
+                          ),
+                          onPressed: () => setState(() => _news.remove(item)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      item.title,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      item.summary,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Colors.white70,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
+      ],
     );
   }
 
